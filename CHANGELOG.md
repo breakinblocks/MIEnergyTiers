@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.13
+
+### Changed
+
+- MI cables carry 16 amps of their tier instead of 8, so an aluminum (HV) cable carries 16,384 EU/t. A machine's
+  upgrade ceiling follows the cable and also goes up to 16 amps.
+- A generator multiblock's energy output hatch counts as enough amps to carry the generator's full rated output, up
+  to the cable's 16. A Large Diesel Generator, which allows one output hatch, now gets its full 16,384 EU/t out
+  through one HV or EV hatch instead of one packet of the hatch's tier per tick.
+
+### Fixed
+
+- Tesseract batch multiblocks sized a batch from the single recipe's EU/t, so a batch could plan more EU/t than its
+  energy hatches allow. One HV hatch ran eight 128 EU/t recipes at once and reported 819 EU/t while drawing only 512,
+  so the batch took about 1.6 times as long as shown. The batch size is now cut so the whole batch fits the hatch
+  ceiling (five of those recipes on one HV hatch), and the EU/t the machine reports and overclocks toward never goes
+  above that ceiling. breakinblocks/MIEnergyTiers#2
+
 ## 1.0.12
 
 ### Fixed

@@ -35,6 +35,7 @@ import com.breakinblocks.mienergytiers.energy.TransferEndpoint;
 import com.breakinblocks.mienergytiers.gui.HardPowerGuiComponent;
 import com.breakinblocks.mienergytiers.overload.OverloadManager;
 import com.breakinblocks.mienergytiers.power.AmperageSource;
+import com.breakinblocks.mienergytiers.power.BatchPolicy;
 import com.breakinblocks.mienergytiers.power.HardPowerState;
 import com.breakinblocks.mienergytiers.power.HardPowerStateHolder;
 import com.breakinblocks.mienergytiers.power.HatchDrawPlan;
@@ -228,6 +229,19 @@ public final class HardEnergyGameTests {
                     AmperagePolicy.maxRecipeEu(CableTier.SUPERCONDUCTOR, 999999999L)
                             == CableTier.SUPERCONDUCTOR.getMaxTransfer(),
                     "a quantum upgrade did not reach full superconductor amperage");
+        }));
+        tests.add(test("batch_multiplier_fits_hatch_ceiling", helper -> {
+            long cap = 512;
+            check(
+                    BatchPolicy.fitMultiplier(8, cap, batch -> (long) (128 * batch * 0.8f)) == 5,
+                    "an HV batch of 128 EU/t recipes at 80% cost was not cut to 5");
+            check(
+                    BatchPolicy.fitMultiplier(8, cap, batch -> 32L * batch) == 8,
+                    "a batch that already fit the ceiling was reduced");
+            check(
+                    BatchPolicy.fitMultiplier(8, cap, batch -> 1024L * batch) == 1,
+                    "a batch whose single recipe exceeds the ceiling was not left at one");
+            check(BatchPolicy.fitMultiplier(1, 0, batch -> 999L) == 1, "a single recipe was changed");
         }));
         tests.add(test("hatch_structure_sets_multiblock_voltage", helper -> {
             check(TierUtil.effectiveVoltage(List.of()) == null, "a hatchless multiblock had a voltage");

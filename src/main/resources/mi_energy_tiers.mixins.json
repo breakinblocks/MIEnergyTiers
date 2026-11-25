@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AbstractElectricCraftingMultiblockMixin",
+    "CableTierMixin",
     "CrafterComponentMixin",
     "ElectricCraftingMachineMixin",
     "ElectricMultiblockRecipeEuMixin",
@@ -12,12 +13,17 @@
     "ElectricityNetworkNodeMixin",
     "EnergyHelperMixin",
     "EnergyComponentMixin",
+    "EnergyHatchAccessor",
     "EnergyHatchMixin",
+    "GeneratorMultiblockMixin",
+    "HatchUnlinkMixin",
     "JadeEnergyProviderMixin",
     "MachineCategoryParamsMixin",
     "MachineBlockEntityAccessor",
     "WrappedExternalStorageMixin",
-    "tesseract.ElectricMultipliedCraftingMultiblockMixin"
+    "tesseract.ElectricMultipliedCraftingMultiblockMixin",
+    "tesseract.ModularCrafterComponentMixin",
+    "tesseract.MultipliedCrafterComponentMixin"
   ],
   "client": [
     "client.MachineCategoryMixin",
