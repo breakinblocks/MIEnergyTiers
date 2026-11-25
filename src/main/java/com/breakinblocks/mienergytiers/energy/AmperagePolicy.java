@@ -3,6 +3,8 @@ package com.breakinblocks.mienergytiers.energy;
 import aztech.modern_industrialization.api.energy.CableTier;
 
 public final class AmperagePolicy {
+    public static final long CABLE_AMPS = 16;
+
     public static long maxAmps(CableTier tier) {
         return tier.getEu() <= 0 ? 1 : Math.max(1, tier.getMaxTransfer() / tier.getEu());
     }

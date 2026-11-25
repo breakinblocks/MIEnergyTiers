@@ -41,26 +41,26 @@ This is deliberately GregTech-inspired rather than a full packet-and-amperage si
 A machine's ceiling is its voltage times its amperage. Every machine starts at one amp, and upgrades add more:
 
 ```
-amps = 1 + (total upgrade EU / voltage EU), up to 8 amps
+amps = 1 + (total upgrade EU / voltage EU), up to 16 amps
 ceiling = voltage EU * amps
 ```
 
-Eight amps is where a cable of that tier tops out, so no amount of upgrades takes a machine past it.
+Sixteen amps is where a cable of that tier tops out, so no amount of upgrades takes a machine past it.
 
-| Casing | One amp | One more amp needs | Full 8 amps |
+| Casing | One amp | One more amp needs | Full 16 amps |
 | --- | --- | --- | --- |
-| LV | 32 EU/t | 32 EU of upgrades (2 advanced, or 16 basic) | 256 EU/t |
-| MV (advanced hull) | 128 EU/t | 128 EU (2 turbo) | 1,024 EU/t |
-| HV (turbo hull) | 1,024 EU/t | 1,024 EU (2 highly advanced) | 8,192 EU/t |
-| EV (highly advanced hull) | 8,192 EU/t | 8,192 EU (16 highly advanced) | 65,536 EU/t |
-| Superconductor (quantum hull) | 128,000,000 EU/t | a quantum upgrade | 1,024,000,000 EU/t |
+| LV | 32 EU/t | 32 EU of upgrades (2 advanced, or 16 basic) | 512 EU/t |
+| MV (advanced hull) | 128 EU/t | 128 EU (2 turbo) | 2,048 EU/t |
+| HV (turbo hull) | 1,024 EU/t | 1,024 EU (2 highly advanced) | 16,384 EU/t |
+| EV (highly advanced hull) | 8,192 EU/t | 8,192 EU (16 highly advanced) | 131,072 EU/t |
+| Superconductor (quantum hull) | 128,000,000 EU/t | a quantum upgrade | 2,048,000,000 EU/t |
 
 Upgrade values are MI's own: basic 2, advanced 16, turbo 64, highly advanced 512, quantum 999,999,999, multiplied by the stack size in the slot.
 
 Things worth knowing:
 
 - Upgrades worth less than one amp at that voltage do nothing. A lone advanced upgrade adds 16 EU against an LV amp of 32, so it changes nothing until a second one joins it.
-- Amps have to come from somewhere. Each energy source contributes at most one nominal packet of its tier per tick, so a machine pulling four amps needs several generators or buffers on the same network.
+- Amps have to come from somewhere. Each energy source contributes at most one nominal packet of its tier per tick, so a machine pulling four amps needs several generators or buffers on the same network. A generator multiblock's energy output hatch is the exception: it counts as enough amps to carry the generator's full rated output, up to the cable's sixteen, so a Large Diesel Generator (16,384 EU/t) gets everything out through one HV or EV hatch.
 - Multiblock ceilings are also capped by hatch capacity. Two LV hatches promoted to MV supply exactly one MV amp, which is 128 EU/t.
 - The fusion reactor asks for 128,000 EU/t, more than any route built from EV hatches can carry, so it needs at least one superconductor energy input hatch.
 - MI's quantum armor recipes ask for 1,000,000 EU/t, so the packer running them needs a quantum machine hull.

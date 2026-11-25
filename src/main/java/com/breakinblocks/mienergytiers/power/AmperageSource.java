@@ -7,6 +7,8 @@ public interface AmperageSource {
     long amperage();
 
     static long amperageOf(MIEnergyStorage storage) {
-        return storage instanceof AmperageSource source ? Math.max(1, source.amperage()) : 1;
+        return storage instanceof AmperageSource source
+                ? Math.max(1, source.amperage())
+                : GeneratorHatchAmperage.of(storage);
     }
 }
