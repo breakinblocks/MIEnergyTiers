@@ -3,6 +3,8 @@ package com.breakinblocks.mienergytiers.client;
 import aztech.modern_industrialization.api.energy.CableTier;
 import aztech.modern_industrialization.machines.components.CasingComponent;
 import aztech.modern_industrialization.machines.components.UpgradeComponent;
+import aztech.modern_industrialization.pipes.MIPipes;
+import aztech.modern_industrialization.pipes.impl.PipeItem;
 import com.breakinblocks.mienergytiers.MIEnergyTiers;
 import com.breakinblocks.mienergytiers.energy.AmperagePolicy;
 import java.util.List;
@@ -25,6 +27,13 @@ public final class VoltageTooltips {
             appendCasing(event.getToolTip(), casing);
             return;
         }
+        if (event.getItemStack().getItem() instanceof PipeItem pipe) {
+            CableTier cable = MIPipes.ELECTRICITY_PIPE_TIER.get(pipe.type);
+            if (cable != null) {
+                appendCable(event.getToolTip(), cable);
+                return;
+            }
+        }
         long upgradeEu = UpgradeComponent.getExtraEu(event.getItemStack().getItem());
         if (upgradeEu > 0) appendUpgrade(event.getToolTip(), upgradeEu);
     }
@@ -41,6 +50,17 @@ public final class VoltageTooltips {
                         amount(AmperagePolicy.maxRecipeEu(tier, Long.MAX_VALUE)),
                         maxAmps)
                 .withStyle(ChatFormatting.GRAY));
+    }
+
+    private static void appendCable(List<Component> tooltip, CableTier tier) {
+        tooltip.add(Component.translatable(
+                        "mi_energy_tiers.tooltip.cable.amps",
+                        AmperagePolicy.maxAmps(tier),
+                        amount(tier.getEu()),
+                        amount(tier.getMaxTransfer()))
+                .withStyle(ChatFormatting.AQUA));
+        tooltip.add(
+                Component.translatable("mi_energy_tiers.tooltip.cable.sources").withStyle(ChatFormatting.GRAY));
     }
 
     private static void appendUpgrade(List<Component> tooltip, long upgradeEu) {
