@@ -10,10 +10,13 @@ import org.jspecify.annotations.Nullable;
 
 public final class TierUtil {
     public static CableTier forEu(long euPerTick) {
-        return CableTier.allTiers().stream()
-                .filter(tier -> tier.getEu() >= euPerTick)
-                .findFirst()
-                .orElse(CableTier.allTiers().getLast());
+        List<CableTier> tiers = CableTier.allTiers();
+        for (CableTier tier : tiers) {
+            if (tier.getEu() >= euPerTick) {
+                return tier;
+            }
+        }
+        return tiers.getLast();
     }
 
     public static boolean canSupply(CableTier available, long euPerTick) {

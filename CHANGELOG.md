@@ -9,6 +9,8 @@
 - A generator multiblock's energy output hatch counts as enough amps to carry the generator's full rated output, up
   to the cable's 16. A Large Diesel Generator, which allows one output hatch, now gets its full 16,384 EU/t out
   through one HV or EV hatch instead of one packet of the hatch's tier per tick.
+- MI's cable tier list is sorted once and reused until a tier is added, instead of being rebuilt every time a running
+  machine checks its voltage, which was a measurable share of server tick time.
 
 ### Fixed
 
