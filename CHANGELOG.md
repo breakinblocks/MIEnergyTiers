@@ -13,9 +13,13 @@
   machine checks its voltage, which was a measurable share of server tick time.
 - A step-down transformer's output sides each carry every amp the transformer takes in, so an MV to LV transformer
   puts all four LV amps through one cable instead of one amp per side.
+- A single-block generator puts out its full rated output, up to the cable's 16 amps. The LV, MV and HV Diesel
+  Generators make two amps of their tier and could only send one.
 
 ### Fixed
 
+- A machine that started a recipe on a tick where the line's power had already gone to other machines lost those
+  inputs and took a fresh set on the next tick. The recipe now waits with its inputs until power arrives.
 - Tesseract batch multiblocks sized a batch from the single recipe's EU/t, so a batch could plan more EU/t than its
   energy hatches allow. One HV hatch ran eight 128 EU/t recipes at once and reported 819 EU/t while drawing only 512,
   so the batch took about 1.6 times as long as shown. The batch size is now cut so the whole batch fits the hatch

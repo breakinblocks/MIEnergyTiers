@@ -8,10 +8,13 @@ import com.breakinblocks.mienergytiers.power.HardPowerError;
 import com.breakinblocks.mienergytiers.power.HardPowerStateHolder;
 import com.breakinblocks.mienergytiers.power.RecipeVoltagePolicy;
 import com.breakinblocks.mienergytiers.power.UnderpowerPolicy;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -55,6 +58,9 @@ abstract class CrafterComponentMixin {
     @Shadow
     protected abstract void clearLocks();
 
+    @Unique
+    private boolean miEnergyTiers$startedThisTick;
+
     @Redirect(
             method = "updateActiveRecipe",
             at =
@@ -68,6 +74,34 @@ abstract class CrafterComponentMixin {
         if (behavior.banRecipe(recipe)) return true;
         return behavior instanceof RecipeVoltagePolicy policy
                 && (!policy.miEnergyTiers$isVoltageAllowed(recipe) || !policy.miEnergyTiers$hasStartPower(recipe));
+    }
+
+    @WrapOperation(
+            method = "tickRecipe",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Laztech/modern_industrialization/machines/components/CrafterComponent;updateActiveRecipe()Z"))
+    private boolean miEnergyTiers$trackRecipeStart(CrafterComponent crafter, Operation<Boolean> original) {
+        boolean started = original.call(crafter);
+        miEnergyTiers$startedThisTick = started;
+        return started;
+    }
+
+    @Inject(
+            method = "tickRecipe",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Laztech/modern_industrialization/machines/components/CrafterComponent;clearActiveRecipeIfPossible()V"))
+    private void miEnergyTiers$holdUnpoweredStart(CallbackInfoReturnable<Boolean> cir) {
+        boolean started = miEnergyTiers$startedThisTick;
+        miEnergyTiers$startedThisTick = false;
+        if (started && activeRecipe != null && usedEnergy == 0) {
+            usedEnergy = 1;
+        }
     }
 
     @Inject(method = "tickRecipe", at = @At("TAIL"), cancellable = true)

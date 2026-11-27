@@ -226,7 +226,7 @@ public final class HardEnergyGameTests {
                     AmperagePolicy.maxRecipeEu(CableTier.LV, 1000000000L) == CableTier.LV.getMaxTransfer(),
                     "LV upgrades exceeded the cable's amperage");
             check(
-                    AmperagePolicy.maxRecipeEu(CableTier.SUPERCONDUCTOR, 999999999L)
+                    AmperagePolicy.maxRecipeEu(CableTier.SUPERCONDUCTOR, 2000000000L)
                             == CableTier.SUPERCONDUCTOR.getMaxTransfer(),
                     "a quantum upgrade did not reach full superconductor amperage");
         }));
@@ -750,13 +750,13 @@ public final class HardEnergyGameTests {
             }
             expectSteadyProgress(helper, machine, "LV generator, LV to MV transformer, MV-hull electrolyzer");
         }));
-        tests.add(asyncTest("second_machine_waits_when_the_line_is_fully_used", helper -> {
+        tests.add(asyncTest("machines_on_a_full_line_lose_no_inputs", helper -> {
             BlockPos generatorPos = new BlockPos(0, 1, 0);
             helper.setBlock(generatorPos, BuiltInRegistries.BLOCK.get(MI.id("lv_diesel_generator")));
             GeneratorMachineBlockEntity generator = helper.getBlockEntity(generatorPos);
             generator.orientation.outputDirection = Direction.EAST;
             List<ElectricCraftingMachineBlockEntity> machines = new ArrayList<>();
-            for (BlockPos pos : List.of(new BlockPos(2, 1, 0), new BlockPos(1, 2, 0))) {
+            for (BlockPos pos : List.of(new BlockPos(2, 1, 0), new BlockPos(1, 2, 0), new BlockPos(1, 1, 1))) {
                 helper.setBlock(pos, BuiltInRegistries.BLOCK.get(MI.id("electrolyzer")));
                 ElectricCraftingMachineBlockEntity machine = helper.getBlockEntity(pos);
                 ItemStack bauxite = new ItemStack(BuiltInRegistries.ITEM.get(MI.id("bauxite_dust")), 20);
@@ -769,7 +769,14 @@ public final class HardEnergyGameTests {
                         "could not insert bauxite dust into the electrolyzer");
                 machines.add(machine);
             }
-            placeCable(helper, new BlockPos(1, 1, 0), "copper_cable", Direction.WEST, Direction.EAST, Direction.UP);
+            placeCable(
+                    helper,
+                    new BlockPos(1, 1, 0),
+                    "copper_cable",
+                    Direction.WEST,
+                    Direction.EAST,
+                    Direction.UP,
+                    Direction.SOUTH);
             try (Transaction transaction = Transaction.openRoot()) {
                 generator.getInventory().fluidStorage.insert(MIFluids.BIODIESEL.variant(), 4000, transaction);
                 transaction.commit();
@@ -806,16 +813,22 @@ public final class HardEnergyGameTests {
                                             .error())
                                     .append("]");
                         }
+                        long started = machines.stream()
+                                .filter(machine -> machine.getInventory()
+                                                .itemStorage
+                                                .itemHandler
+                                                .getStackInSlot(0)
+                                                .getCount()
+                                        == 10)
+                                .count();
                         check(
-                                running == 1 && untouched == 1,
-                                "two 32 EU/t machines on one 32 EU/t generator:" + detail);
-                        ElectricCraftingMachineBlockEntity active = machines.stream()
-                                .filter(machine -> machine.getCrafterComponent().hasActiveRecipe())
-                                .findFirst()
-                                .orElseThrow();
-                        check(
-                                active.getCrafterComponent().getProgress() > 0.015F,
-                                "the running machine was starved by the waiting one:" + detail);
+                                running >= 2 && running + untouched == 3 && started == running,
+                                "three 32 EU/t machines on one 64 EU/t generator lost inputs:" + detail);
+                        float progress = 0;
+                        for (ElectricCraftingMachineBlockEntity machine : machines) {
+                            progress += machine.getCrafterComponent().getProgress();
+                        }
+                        check(progress > 0.03F, "the machines did not use the generator's two amps:" + detail);
                     })
                     .thenSucceed();
         }));

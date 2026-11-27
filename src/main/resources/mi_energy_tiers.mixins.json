@@ -15,6 +15,7 @@
     "EnergyComponentMixin",
     "EnergyHatchAccessor",
     "EnergyHatchMixin",
+    "GeneratorMachineAmperageMixin",
     "GeneratorMultiblockMixin",
     "HatchUnlinkMixin",
     "JadeEnergyProviderMixin",
