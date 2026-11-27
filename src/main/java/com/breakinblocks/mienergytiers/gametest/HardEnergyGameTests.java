@@ -405,6 +405,25 @@ public final class HardEnergyGameTests {
                             == CableTier.LV.getEu() * 2,
                     "multiple LV sources did not aggregate their nominal throughput");
         }));
+        tests.add(test("step_down_transformer_outputs_every_amp_per_side", helper -> {
+            BlockPos down = new BlockPos(0, 1, 0);
+            BlockPos up = new BlockPos(2, 1, 0);
+            helper.setBlock(down, BuiltInRegistries.BLOCK.get(MI.id("mv_lv_transformer")));
+            helper.setBlock(up, BuiltInRegistries.BLOCK.get(MI.id("lv_mv_transformer")));
+            long downAmps = 0;
+            long upAmps = 0;
+            for (Direction side : Direction.values()) {
+                MIEnergyStorage downSide =
+                        helper.getLevel().getCapability(EnergyApi.SIDED, helper.absolutePos(down), side);
+                MIEnergyStorage upSide = helper.getLevel().getCapability(EnergyApi.SIDED, helper.absolutePos(up), side);
+                if (downSide != null) downAmps = Math.max(downAmps, AmperageSource.amperageOf(downSide));
+                if (upSide != null) upAmps = Math.max(upAmps, AmperageSource.amperageOf(upSide));
+            }
+            check(
+                    downAmps == CableTier.MV.getEu() / CableTier.LV.getEu(),
+                    "an MV to LV transformer side did not declare four LV amps");
+            check(upAmps == 1, "an LV to MV transformer declared more than one MV amp");
+        }));
         tests.add(test("transformer_output_is_capped_by_fresh_input", helper -> {
             BlockPos position = new BlockPos(0, 1, 0);
             helper.setBlock(position, BuiltInRegistries.BLOCK.get(MI.id("lv_mv_transformer")));

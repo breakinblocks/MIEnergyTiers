@@ -11,6 +11,8 @@
   through one HV or EV hatch instead of one packet of the hatch's tier per tick.
 - MI's cable tier list is sorted once and reused until a tier is added, instead of being rebuilt every time a running
   machine checks its voltage, which was a measurable share of server tick time.
+- A step-down transformer's output sides each carry every amp the transformer takes in, so an MV to LV transformer
+  puts all four LV amps through one cable instead of one amp per side.
 
 ### Fixed
 

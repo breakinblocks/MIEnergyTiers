@@ -20,6 +20,7 @@
     "JadeEnergyProviderMixin",
     "MachineCategoryParamsMixin",
     "MachineBlockEntityAccessor",
+    "TransformerAmperageMixin",
     "WrappedExternalStorageMixin",
     "tesseract.ElectricMultipliedCraftingMultiblockMixin",
     "tesseract.ModularCrafterComponentMixin",
