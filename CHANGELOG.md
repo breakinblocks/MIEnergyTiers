@@ -18,6 +18,9 @@
 
 ### Fixed
 
+- A cable network connected to more than one output face of the same transformer counted the transformer
+  once per face, so its supply read as several times what the transformer can pass. Each source and machine now
+  counts once per network. Only the reading was wrong: the transformer never passed more than it took in.
 - A machine that started a recipe on a tick where the line's power had already gone to other machines lost those
   inputs and took a fresh set on the next tick. The recipe now waits with its inputs until power arrives.
 - Tesseract batch multiblocks sized a batch from the single recipe's EU/t, so a batch could plan more EU/t than its
