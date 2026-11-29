@@ -1,14 +1,10 @@
 # Changelog
 
-## 1.0.13
+## 1.0.14
 
 ### Changed
 
-- MI cables carry 16 amps of their tier instead of 8, so an aluminum (HV) cable carries 16,384 EU/t. A machine's
-  upgrade ceiling follows the cable and also goes up to 16 amps.
-- A generator multiblock's energy output hatch counts as enough amps to carry the generator's full rated output, up
-  to the cable's 16. A Large Diesel Generator, which allows one output hatch, now gets its full 16,384 EU/t out
-  through one HV or EV hatch instead of one packet of the hatch's tier per tick.
+- Built against Modern Industrialization 2.5.14.
 - MI's cable tier list is sorted once and reused until a tier is added, instead of being rebuilt every time a running
   machine checks its voltage, which was a measurable share of server tick time.
 - A step-down transformer's output sides each carry every amp the transformer takes in, so an MV to LV transformer
@@ -23,6 +19,21 @@
   counts once per network. Only the reading was wrong: the transformer never passed more than it took in.
 - A machine that started a recipe on a tick where the line's power had already gone to other machines lost those
   inputs and took a fresh set on the next tick. The recipe now waits with its inputs until power arrives.
+- On Modern Industrialization 2.5.14, a recipe that started and finished on the same tick could be crafted a
+  second time without inputs if the machine lost power or was switched off on the next tick.
+
+## 1.0.13
+
+### Changed
+
+- MI cables carry 16 amps of their tier instead of 8, so an aluminum (HV) cable carries 16,384 EU/t. A machine's
+  upgrade ceiling follows the cable and also goes up to 16 amps.
+- A generator multiblock's energy output hatch counts as enough amps to carry the generator's full rated output, up
+  to the cable's 16. A Large Diesel Generator, which allows one output hatch, now gets its full 16,384 EU/t out
+  through one HV or EV hatch instead of one packet of the hatch's tier per tick.
+
+### Fixed
+
 - Tesseract batch multiblocks sized a batch from the single recipe's EU/t, so a batch could plan more EU/t than its
   energy hatches allow. One HV hatch ran eight 128 EU/t recipes at once and reported 819 EU/t while drawing only 512,
   so the batch took about 1.6 times as long as shown. The batch size is now cut so the whole batch fits the hatch

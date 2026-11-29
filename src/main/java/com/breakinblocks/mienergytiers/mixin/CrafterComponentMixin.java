@@ -89,6 +89,11 @@ abstract class CrafterComponentMixin {
         return started;
     }
 
+    @Inject(method = "tickRecipe", at = @At("HEAD"))
+    private void miEnergyTiers$resetStartedThisTick(CallbackInfoReturnable<Boolean> cir) {
+        miEnergyTiers$startedThisTick = false;
+    }
+
     @Inject(
             method = "tickRecipe",
             at =
