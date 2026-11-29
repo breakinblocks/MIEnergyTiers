@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.15
+
+### Added
+
+- `MIEnergyTiersApi`: other mods can register a tier override that raises the voltage a single-block machine is
+  treated as having, and can supply power to a machine that counts as fresh input, as cable power does.
+
 ## 1.0.14
 
 ### Changed

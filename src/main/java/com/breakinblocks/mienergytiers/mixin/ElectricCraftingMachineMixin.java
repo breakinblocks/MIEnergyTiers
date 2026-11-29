@@ -8,6 +8,7 @@ import aztech.modern_industrialization.machines.components.UpgradeComponent;
 import aztech.modern_industrialization.machines.guicomponents.EnergyBar;
 import aztech.modern_industrialization.machines.recipe.MachineRecipe;
 import aztech.modern_industrialization.util.Simulation;
+import com.breakinblocks.mienergytiers.api.MIEnergyTiersApi;
 import com.breakinblocks.mienergytiers.energy.AmperagePolicy;
 import com.breakinblocks.mienergytiers.energy.TierUtil;
 import com.breakinblocks.mienergytiers.gui.HardPowerGuiComponent;
@@ -77,7 +78,7 @@ abstract class ElectricCraftingMachineMixin implements HardPowerStateHolder, Rec
             return true;
         }
         CableTier required = TierUtil.forEu(recipe.eu);
-        CableTier installed = getCableTier();
+        CableTier installed = miEnergyTiers$tier();
         boolean allowed = installed.compareTo(required) >= 0;
         if (!allowed) {
             miEnergyTiers$powerState.update(recipe.eu, 0, required, installed, HardPowerError.WRONG_RECIPE_TIER);
@@ -96,14 +97,14 @@ abstract class ElectricCraftingMachineMixin implements HardPowerStateHolder, Rec
                 recipe.eu,
                 fresh,
                 TierUtil.forEu(recipe.eu),
-                getCableTier(),
+                miEnergyTiers$tier(),
                 HardPowerError.INSUFFICIENT_INSTANTANEOUS_POWER);
         return false;
     }
 
     @Override
     public long miEnergyTiers$maxRecipeEu() {
-        return AmperagePolicy.maxRecipeEu(getCableTier(), upgrades.getAddMaxEUPerTick());
+        return AmperagePolicy.maxRecipeEu(miEnergyTiers$tier(), upgrades.getAddMaxEUPerTick());
     }
 
     @Inject(method = "getMaxRecipeEu", at = @At("HEAD"), cancellable = true)
@@ -113,7 +114,7 @@ abstract class ElectricCraftingMachineMixin implements HardPowerStateHolder, Rec
 
     @Inject(method = "consumeEu", at = @At("HEAD"), cancellable = true)
     private void miEnergyTiers$atomicDraw(long requested, Simulation simulation, CallbackInfoReturnable<Long> cir) {
-        CableTier installed = getCableTier();
+        CableTier installed = miEnergyTiers$tier();
         CableTier required = miEnergyTiers$recipeTier(requested);
         long gameTick =
                 ((ElectricCraftingMachineBlockEntity) (Object) this).getLevel().getGameTime();
@@ -169,6 +170,11 @@ abstract class ElectricCraftingMachineMixin implements HardPowerStateHolder, Rec
             miEnergyTiers$powerState.clear(draw, draw, required, inputTier);
         }
         cir.setReturnValue(draw);
+    }
+
+    @Unique
+    private CableTier miEnergyTiers$tier() {
+        return MIEnergyTiersApi.effectiveTier((ElectricCraftingMachineBlockEntity) (Object) this, getCableTier());
     }
 
     @Unique
