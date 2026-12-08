@@ -114,6 +114,21 @@ public final class HardEnergyGameTests {
                             && saturated.extractData().spareEuPerTick() == 0,
                     "idle machine on a fully used line did not report zero free power");
         }));
+        tests.add(test("idle_indicator_shows_live_supply_tier", helper -> {
+            HardPowerState state = new HardPowerState();
+            state.clear(32, 32, CableTier.LV, CableTier.LV);
+            HardPowerGuiComponent idle = new HardPowerGuiComponent(
+                    () -> state, () -> false, () -> 128, () -> 128, () -> CableTier.MV, 39, 65, false);
+            check(idle.extractData().recipeTier().isEmpty(), "idle machine kept the last recipe's voltage");
+            check(
+                    idle.extractData().inputTier().equals(CableTier.MV.name),
+                    "idle machine kept the last recipe's supply voltage");
+            HardPowerGuiComponent running = new HardPowerGuiComponent(
+                    () -> state, () -> true, () -> 128, () -> 128, () -> CableTier.MV, 39, 65, false);
+            check(
+                    running.extractData().recipeTier().equals(CableTier.LV.name),
+                    "running machine lost its recipe voltage");
+        }));
         tests.add(test("progress_resumes_after_full_power", helper -> {
             Ledger ledger = new Ledger(512, 256, 1280);
             InstantaneousPowerBudget budget = new InstantaneousPowerBudget();

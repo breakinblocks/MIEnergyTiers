@@ -62,10 +62,12 @@ public final class HardPowerJadePlugin implements IWailaPlugin {
                 if (hatchInput > 0 && hatchTier != null) data.putString(INPUT_TIER, hatchTier.name);
                 return;
             }
-            if (!(accessor.getBlockEntity() instanceof HardPowerStateHolder holder)) return;
-            long received = receivedPower(accessor);
+            if (!(accessor.getBlockEntity() instanceof HardPowerStateHolder)) return;
+            List<EnergyComponent> inputs = inputComponents(accessor);
+            long tick = accessor.getLevel().getGameTime();
+            long received = InstantaneousPowerTracker.received(inputs, tick);
             data.putLong(INPUT_EU, received);
-            CableTier inputTier = holder.miEnergyTiers$getHardPowerState().inputTier();
+            CableTier inputTier = InstantaneousPowerTracker.inputTier(inputs, tick);
             if (received > 0 && inputTier != null) data.putString(INPUT_TIER, inputTier.name);
             if (accessor.getBlockEntity() instanceof CrafterComponentHolder crafterHolder) {
                 CrafterAccess crafter = crafterHolder.getCrafterComponent();
@@ -100,19 +102,16 @@ public final class HardPowerJadePlugin implements IWailaPlugin {
             return UID;
         }
 
-        private static long receivedPower(BlockAccessor accessor) {
-            long tick = accessor.getLevel().getGameTime();
+        private static List<EnergyComponent> inputComponents(BlockAccessor accessor) {
+            List<EnergyComponent> inputs = new ArrayList<>();
             if (accessor.getBlockEntity() instanceof ElectricCraftingMachineBlockEntity machine) {
-                return InstantaneousPowerTracker.received(machine.getEnergyComponent(), tick);
-            }
-            if (accessor.getBlockEntity() instanceof EnergyListComponentHolder multiblock) {
-                List<EnergyComponent> inputs = new ArrayList<>();
+                inputs.add(machine.getEnergyComponent());
+            } else if (accessor.getBlockEntity() instanceof EnergyListComponentHolder multiblock) {
                 for (EnergyAccess access : multiblock.getEnergyComponents()) {
                     if (access instanceof EnergyComponent component) inputs.add(component);
                 }
-                return InstantaneousPowerTracker.received(inputs, tick);
             }
-            return 0;
+            return inputs;
         }
     }
 }

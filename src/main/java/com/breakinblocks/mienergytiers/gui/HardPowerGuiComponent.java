@@ -1,5 +1,6 @@
 package com.breakinblocks.mienergytiers.gui;
 
+import aztech.modern_industrialization.api.energy.CableTier;
 import aztech.modern_industrialization.machines.gui.GuiComponentServer;
 import com.breakinblocks.mienergytiers.MIEnergyTiers;
 import com.breakinblocks.mienergytiers.power.HardPowerError;
@@ -11,6 +12,7 @@ import java.util.function.Supplier;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import org.jspecify.annotations.Nullable;
 
 public final class HardPowerGuiComponent
         implements GuiComponentServer<HardPowerGuiComponent.Params, HardPowerGuiComponent.Data> {
@@ -23,6 +25,7 @@ public final class HardPowerGuiComponent
     private final BooleanSupplier activeRecipe;
     private final LongSupplier inputEuPerTick;
     private final LongSupplier spareEuPerTick;
+    private final @Nullable Supplier<@Nullable CableTier> liveInputTier;
     private final Params params;
 
     public HardPowerGuiComponent(Supplier<HardPowerState> state, int renderX, int renderY) {
@@ -47,10 +50,23 @@ public final class HardPowerGuiComponent
             int renderX,
             int renderY,
             boolean compact) {
+        this(state, activeRecipe, inputEuPerTick, spareEuPerTick, null, renderX, renderY, compact);
+    }
+
+    public HardPowerGuiComponent(
+            Supplier<HardPowerState> state,
+            BooleanSupplier activeRecipe,
+            LongSupplier inputEuPerTick,
+            LongSupplier spareEuPerTick,
+            @Nullable Supplier<@Nullable CableTier> liveInputTier,
+            int renderX,
+            int renderY,
+            boolean compact) {
         this.state = state;
         this.activeRecipe = activeRecipe;
         this.inputEuPerTick = inputEuPerTick;
         this.spareEuPerTick = spareEuPerTick;
+        this.liveInputTier = liveInputTier;
         this.params = new Params(renderX, renderY, compact);
     }
 
@@ -62,14 +78,21 @@ public final class HardPowerGuiComponent
     @Override
     public Data extractData() {
         HardPowerState value = state.get();
+        boolean active = activeRecipe.getAsBoolean();
+        CableTier recipeTier = value.recipeTier();
+        CableTier inputTier = value.inputTier();
+        if (!active && value.error() == HardPowerError.NONE && liveInputTier != null) {
+            recipeTier = null;
+            inputTier = liveInputTier.get();
+        }
         return new Data(
                 value.requestedEuPerTick(),
                 value.availableEuPerTick(),
                 inputEuPerTick.getAsLong(),
                 spareEuPerTick.getAsLong(),
-                activeRecipe.getAsBoolean(),
-                value.recipeTier() == null ? "" : value.recipeTier().name,
-                value.inputTier() == null ? "" : value.inputTier().name,
+                active,
+                recipeTier == null ? "" : recipeTier.name,
+                inputTier == null ? "" : inputTier.name,
                 value.error());
     }
 

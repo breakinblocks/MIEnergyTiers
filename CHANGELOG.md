@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.16
+
+### Fixed
+
+- An idle machine's power tooltip and Jade readout showed the recipe and supply voltage from the last recipe it ran,
+  so a machine upgraded to MV and fed MV power still read LV until it ran something. Idle machines now show the
+  voltage of the power coming in and no recipe voltage.
+
 ## 1.0.15
 
 ### Added

@@ -60,6 +60,14 @@ abstract class AbstractElectricCraftingMultiblockMixin implements HardPowerState
                                 ? 0
                                 : InstantaneousPowerTracker.received(
                                         energyInputs, machine.getLevel().getGameTime()),
+                        () -> machine.getLevel() == null
+                                ? 0
+                                : InstantaneousPowerTracker.received(
+                                        energyInputs, machine.getLevel().getGameTime()),
+                        () -> machine.getLevel() == null
+                                ? null
+                                : InstantaneousPowerTracker.inputTier(
+                                        energyInputs, machine.getLevel().getGameTime()),
                         161,
                         4,
                         true));

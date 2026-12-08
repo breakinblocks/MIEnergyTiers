@@ -67,6 +67,10 @@ abstract class ElectricCraftingMachineMixin implements HardPowerStateHolder, Rec
                                 ? 0
                                 : InstantaneousPowerTracker.available(
                                         energy, machine.getLevel().getGameTime()),
+                        () -> machine.getLevel() == null
+                                ? null
+                                : InstantaneousPowerTracker.inputTier(
+                                        energy, machine.getLevel().getGameTime()),
                         renderX,
                         renderY,
                         false));

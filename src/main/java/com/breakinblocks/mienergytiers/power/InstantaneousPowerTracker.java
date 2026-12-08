@@ -45,6 +45,15 @@ public final class InstantaneousPowerTracker {
         return budget(component).inputTier(tick);
     }
 
+    public static synchronized @Nullable CableTier inputTier(Iterable<EnergyComponent> components, long tick) {
+        CableTier highest = null;
+        for (EnergyComponent component : components) {
+            CableTier tier = budget(component).inputTier(tick);
+            if (tier != null && (highest == null || tier.compareTo(highest) > 0)) highest = tier;
+        }
+        return highest;
+    }
+
     public static synchronized boolean spend(EnergyComponent component, long tick, long amount) {
         return budget(component).spend(tick, amount);
     }
