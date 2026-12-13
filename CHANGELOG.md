@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.17
+
+### Added
+
+- Overvoltage destruction can be set up like GregTech and IC2 (breakinblocks/MIEnergyTiers#3). With `overloadPolicy`
+  set to `DESTRUCTIVE`, `overloadTarget` picks whether the cable, the machine that received the higher voltage, or
+  both are destroyed, and `overloadEffect` picks whether they break and drop, burn away, or explode. Explosions grow
+  with the offered voltage, and `overloadExplosionDamagesTerrain` can stop them breaking nearby blocks. The defaults
+  keep the old behavior: the cable breaks and drops.
+
 ## 1.0.16
 
 ### Fixed

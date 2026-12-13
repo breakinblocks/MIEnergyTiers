@@ -96,6 +96,14 @@ World-specific settings are written to `serverconfig/mi_energy_tiers-server.toml
 - `REJECT` safely cancels the transfer (default).
 - `DESTRUCTIVE` permits the mismatched physical connection but blocks EU transfer. Once energized, it defers smoke, sound, and cable or endpoint damage until MI finishes iterating the network.
 
+Under `DESTRUCTIVE`, three more settings decide what is destroyed and how:
+
+- `overloadTarget`: `CABLE` (default) destroys the cable connected to the lower-voltage machine, or the machine itself when a generator or transformer faces straight into it. `MACHINE` destroys the machine or hatch that received the higher voltage, as GregTech and IC2 do. `CABLE_AND_MACHINE` destroys both.
+- `overloadEffect`: `BREAK` (default) breaks the block with smoke and a pop and drops it as an item. `BURN` removes the block without dropping it and leaves fire where fire can stand. `EXPLODE` removes the block without dropping it and sets off an explosion that grows with the offered voltage: power 2 at LV, 3 at MV, 4 at HV, 5 at EV and 6 at Superconductor.
+- `overloadExplosionDamagesTerrain` (default `true`): set it to `false` to keep `EXPLODE` from breaking surrounding blocks. The explosion still hurts entities.
+
+For GregTech-style overvoltage, set `overloadPolicy = "DESTRUCTIVE"`, `overloadTarget = "MACHINE"` and `overloadEffect = "EXPLODE"`.
+
 Diagnostic logging and rejection of untyped external input are also configurable. Restart the world after changing its server config.
 
 ## Development

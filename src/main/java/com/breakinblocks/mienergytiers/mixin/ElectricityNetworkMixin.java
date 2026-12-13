@@ -87,7 +87,12 @@ abstract class ElectricityNetworkMixin {
                     }
                     // ElectricityNetwork.tick has returned from node iteration; actual block damage
                     // remains queued until the server tick post event.
-                    OverloadManager.reject(world, candidate.cablePosition(), tier, candidate.acceptedTier());
+                    OverloadManager.reject(
+                            world,
+                            candidate.cablePosition(),
+                            candidate.endpointPosition(),
+                            tier,
+                            candidate.acceptedTier());
                 }
             }
         }

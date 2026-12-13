@@ -306,13 +306,14 @@ public final class HardEnergyGameTests {
                 check(EnergyTransferContext.current().tier() == CableTier.SUPERCONDUCTOR, "AE2 P2P tier lost");
             }
         }));
-        tests.add(asyncTest("overload_policies_are_configurable", helper -> {
+        tests.add(asyncTest("mi_energy_tiers_overload_policy", "overload_policies_are_configurable", helper -> {
             BlockPos position = new BlockPos(0, 1, 0);
             helper.setBlock(position, Blocks.COPPER_BLOCK);
             HardEnergyConfig.OverloadPolicy previous = HardEnergyConfig.OVERLOAD_POLICY.get();
             HardEnergyConfig.OVERLOAD_POLICY.set(HardEnergyConfig.OverloadPolicy.REJECT);
             check(
-                    OverloadManager.reject(helper.getLevel(), helper.absolutePos(position), CableTier.MV, CableTier.LV)
+                    OverloadManager.reject(
+                                    helper.getLevel(), null, helper.absolutePos(position), CableTier.MV, CableTier.LV)
                             == OverloadManager.Outcome.REJECTED,
                     "REJECT did not report a safe rejection");
 
@@ -326,6 +327,7 @@ public final class HardEnergyGameTests {
                         check(
                                 OverloadManager.reject(
                                                 helper.getLevel(),
+                                                null,
                                                 helper.absolutePos(position),
                                                 CableTier.MV,
                                                 CableTier.LV)
@@ -343,55 +345,127 @@ public final class HardEnergyGameTests {
                     })
                     .thenSucceed();
         }));
-        tests.add(asyncTest("destructive_overvoltage_is_reachable_from_cables", helper -> {
+        tests.add(asyncTest(
+                "mi_energy_tiers_overload_cable", "destructive_overvoltage_is_reachable_from_cables", helper -> {
+                    BlockPos generatorPos = new BlockPos(0, 1, 0);
+                    BlockPos cablePos = new BlockPos(1, 1, 0);
+                    BlockPos machinePos = new BlockPos(2, 1, 0);
+                    helper.setBlock(generatorPos, BuiltInRegistries.BLOCK.get(MI.id("mv_diesel_generator")));
+                    helper.setBlock(machinePos, BuiltInRegistries.BLOCK.get(MI.id("electrolyzer")));
+                    helper.setBlock(cablePos, MIPipes.BLOCK_PIPE.get());
+
+                    GeneratorMachineBlockEntity generator = helper.getBlockEntity(generatorPos);
+                    generator.orientation.outputDirection = Direction.EAST;
+                    PipeNetworkType cableType = PipeNetworkType.get(MI.id("electrum_cable"));
+                    PipeBlockEntity cable = helper.getBlockEntity(cablePos);
+                    cable.addPipe(cableType, MIPipes.INSTANCE.getPipeItem(cableType).defaultData);
+                    helper.getLevel().blockUpdated(helper.absolutePos(cablePos), Blocks.AIR);
+                    var player = helper.makeMockPlayer(GameType.SURVIVAL);
+                    ElectricityNetworkNode node = (ElectricityNetworkNode) cable.getNodes().stream()
+                            .filter(candidate -> candidate.getType() == cableType)
+                            .findFirst()
+                            .orElseThrow();
+
+                    HardEnergyConfig.OverloadPolicy previous = HardEnergyConfig.OVERLOAD_POLICY.get();
+                    HardEnergyConfig.OVERLOAD_POLICY.set(HardEnergyConfig.OverloadPolicy.REJECT);
+                    cable.addConnection(player, cableType, Direction.EAST);
+                    check(
+                            node.getConnections(helper.absolutePos(cablePos))[Direction.EAST.get3DDataValue()] == null,
+                            "REJECT allowed an MV cable to connect to an LV machine");
+
+                    HardEnergyConfig.OVERLOAD_POLICY.set(HardEnergyConfig.OverloadPolicy.DESTRUCTIVE);
+                    cable.addConnection(player, cableType, Direction.EAST);
+                    PipeEndpointType endpoint =
+                            node.getConnections(helper.absolutePos(cablePos))[Direction.EAST.get3DDataValue()];
+                    check(endpoint != null, "DESTRUCTIVE could not form an overvoltage connection");
+                    cable.addConnection(player, cableType, Direction.WEST);
+                    try (Transaction transaction = Transaction.openRoot()) {
+                        generator.getInventory().fluidStorage.insert(MIFluids.BIODIESEL.variant(), 1000, transaction);
+                        transaction.commit();
+                    }
+
+                    helper.startSequence()
+                            .thenExecuteFor(
+                                    12,
+                                    () -> HardEnergyConfig.OVERLOAD_POLICY.set(
+                                            HardEnergyConfig.OverloadPolicy.DESTRUCTIVE))
+                            .thenExecute(() -> {
+                                HardEnergyConfig.OVERLOAD_POLICY.set(previous);
+                                check(
+                                        helper.getBlockState(cablePos).isAir(),
+                                        "energized destructive overvoltage did not damage the cable");
+                                check(
+                                        !helper.getBlockState(machinePos).isAir(),
+                                        "deferred cable overload destroyed the receiving machine");
+                            })
+                            .thenSucceed();
+                }));
+        tests.add(test("overload_explosion_power_follows_offered_tier", helper -> {
+            check(OverloadManager.explosionPower(CableTier.LV) == 2, "LV overload explosion was not power 2");
+            check(OverloadManager.explosionPower(CableTier.MV) == 3, "MV overload explosion was not power 3");
+            check(
+                    OverloadManager.explosionPower(CableTier.SUPERCONDUCTOR) == 6,
+                    "superconductor overload explosion was not power 6");
+        }));
+        tests.add(asyncTest("mi_energy_tiers_overload_machine", "overload_target_machine_destroys_receiver", helper -> {
+            BlockPos cablePos = new BlockPos(1, 1, 0);
+            BlockPos machinePos = new BlockPos(2, 1, 0);
+            Runnable configure = () -> overloadConfig(
+                    HardEnergyConfig.OverloadTarget.MACHINE, HardEnergyConfig.OverloadEffect.BREAK, true);
+            configure.run();
+            energizedOvervoltageLine(helper);
+            helper.startSequence()
+                    .thenExecuteFor(12, configure)
+                    .thenExecute(() -> {
+                        resetOverloadConfig();
+                        check(
+                                helper.getBlockState(machinePos).isAir(),
+                                "MACHINE overload target did not destroy the receiving machine");
+                        check(!helper.getBlockState(cablePos).isAir(), "MACHINE overload target destroyed the cable");
+                    })
+                    .thenSucceed();
+        }));
+        tests.add(asyncTest("mi_energy_tiers_overload_explode", "overload_explosion_can_spare_terrain", helper -> {
             BlockPos generatorPos = new BlockPos(0, 1, 0);
             BlockPos cablePos = new BlockPos(1, 1, 0);
             BlockPos machinePos = new BlockPos(2, 1, 0);
-            helper.setBlock(generatorPos, BuiltInRegistries.BLOCK.get(MI.id("mv_diesel_generator")));
-            helper.setBlock(machinePos, BuiltInRegistries.BLOCK.get(MI.id("electrolyzer")));
-            helper.setBlock(cablePos, MIPipes.BLOCK_PIPE.get());
-
-            GeneratorMachineBlockEntity generator = helper.getBlockEntity(generatorPos);
-            generator.orientation.outputDirection = Direction.EAST;
-            PipeNetworkType cableType = PipeNetworkType.get(MI.id("electrum_cable"));
-            PipeBlockEntity cable = helper.getBlockEntity(cablePos);
-            cable.addPipe(cableType, MIPipes.INSTANCE.getPipeItem(cableType).defaultData);
-            helper.getLevel().blockUpdated(helper.absolutePos(cablePos), Blocks.AIR);
-            var player = helper.makeMockPlayer(GameType.SURVIVAL);
-            ElectricityNetworkNode node = (ElectricityNetworkNode) cable.getNodes().stream()
-                    .filter(candidate -> candidate.getType() == cableType)
-                    .findFirst()
-                    .orElseThrow();
-
-            HardEnergyConfig.OverloadPolicy previous = HardEnergyConfig.OVERLOAD_POLICY.get();
-            HardEnergyConfig.OVERLOAD_POLICY.set(HardEnergyConfig.OverloadPolicy.REJECT);
-            cable.addConnection(player, cableType, Direction.EAST);
-            check(
-                    node.getConnections(helper.absolutePos(cablePos))[Direction.EAST.get3DDataValue()] == null,
-                    "REJECT allowed an MV cable to connect to an LV machine");
-
-            HardEnergyConfig.OVERLOAD_POLICY.set(HardEnergyConfig.OverloadPolicy.DESTRUCTIVE);
-            cable.addConnection(player, cableType, Direction.EAST);
-            PipeEndpointType endpoint =
-                    node.getConnections(helper.absolutePos(cablePos))[Direction.EAST.get3DDataValue()];
-            check(endpoint != null, "DESTRUCTIVE could not form an overvoltage connection");
-            cable.addConnection(player, cableType, Direction.WEST);
-            try (Transaction transaction = Transaction.openRoot()) {
-                generator.getInventory().fluidStorage.insert(MIFluids.BIODIESEL.variant(), 1000, transaction);
-                transaction.commit();
-            }
-
+            Runnable configure = () -> overloadConfig(
+                    HardEnergyConfig.OverloadTarget.CABLE_AND_MACHINE, HardEnergyConfig.OverloadEffect.EXPLODE, false);
+            configure.run();
+            energizedOvervoltageLine(helper);
             helper.startSequence()
-                    .thenExecuteFor(
-                            12, () -> HardEnergyConfig.OVERLOAD_POLICY.set(HardEnergyConfig.OverloadPolicy.DESTRUCTIVE))
+                    .thenExecuteFor(12, configure)
                     .thenExecute(() -> {
-                        HardEnergyConfig.OVERLOAD_POLICY.set(previous);
+                        resetOverloadConfig();
+                        check(helper.getBlockState(cablePos).isAir(), "EXPLODE did not remove the cable");
+                        check(helper.getBlockState(machinePos).isAir(), "EXPLODE did not remove the machine");
                         check(
-                                helper.getBlockState(cablePos).isAir(),
-                                "energized destructive overvoltage did not damage the cable");
-                        check(
-                                !helper.getBlockState(machinePos).isAir(),
-                                "deferred cable overload destroyed the receiving machine");
+                                !helper.getBlockState(generatorPos).isAir(),
+                                "an explosion with terrain damage off destroyed the generator");
+                        helper.assertItemEntityNotPresent(
+                                BuiltInRegistries.BLOCK
+                                        .get(MI.id("electrolyzer"))
+                                        .asItem(),
+                                machinePos,
+                                3.0);
+                    })
+                    .thenSucceed();
+        }));
+        tests.add(asyncTest("mi_energy_tiers_overload_burn", "overload_burn_leaves_fire_and_no_drop", helper -> {
+            BlockPos floor = new BlockPos(0, 1, 0);
+            BlockPos position = new BlockPos(0, 2, 0);
+            helper.setBlock(floor, Blocks.STONE);
+            helper.setBlock(position, Blocks.COPPER_BLOCK);
+            Runnable configure = () ->
+                    overloadConfig(HardEnergyConfig.OverloadTarget.CABLE, HardEnergyConfig.OverloadEffect.BURN, true);
+            configure.run();
+            OverloadManager.reject(helper.getLevel(), null, helper.absolutePos(position), CableTier.MV, CableTier.LV);
+            helper.startSequence()
+                    .thenExecuteFor(2, configure)
+                    .thenExecute(() -> {
+                        resetOverloadConfig();
+                        check(helper.getBlockState(position).is(Blocks.FIRE), "BURN did not leave fire");
+                        helper.assertItemEntityNotPresent(Items.COPPER_BLOCK, position, 3.0);
                     })
                     .thenSucceed();
         }));
@@ -1210,6 +1284,45 @@ public final class HardEnergyGameTests {
                                         .miEnergyTiers$getHardPowerState()
                                         .error()))
                 .thenSucceed();
+    }
+
+    private static void energizedOvervoltageLine(GameTestHelper helper) {
+        BlockPos generatorPos = new BlockPos(0, 1, 0);
+        BlockPos cablePos = new BlockPos(1, 1, 0);
+        BlockPos machinePos = new BlockPos(2, 1, 0);
+        helper.setBlock(generatorPos, BuiltInRegistries.BLOCK.get(MI.id("mv_diesel_generator")));
+        helper.setBlock(machinePos, BuiltInRegistries.BLOCK.get(MI.id("electrolyzer")));
+        helper.setBlock(cablePos, MIPipes.BLOCK_PIPE.get());
+        GeneratorMachineBlockEntity generator = helper.getBlockEntity(generatorPos);
+        generator.orientation.outputDirection = Direction.EAST;
+        PipeNetworkType cableType = PipeNetworkType.get(MI.id("electrum_cable"));
+        PipeBlockEntity cable = helper.getBlockEntity(cablePos);
+        cable.addPipe(cableType, MIPipes.INSTANCE.getPipeItem(cableType).defaultData);
+        helper.getLevel().blockUpdated(helper.absolutePos(cablePos), Blocks.AIR);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        cable.addConnection(player, cableType, Direction.EAST);
+        cable.addConnection(player, cableType, Direction.WEST);
+        try (Transaction transaction = Transaction.openRoot()) {
+            generator.getInventory().fluidStorage.insert(MIFluids.BIODIESEL.variant(), 1000, transaction);
+            transaction.commit();
+        }
+    }
+
+    private static void overloadConfig(
+            HardEnergyConfig.OverloadTarget target,
+            HardEnergyConfig.OverloadEffect effect,
+            boolean explosionDamagesTerrain) {
+        HardEnergyConfig.OVERLOAD_POLICY.set(HardEnergyConfig.OverloadPolicy.DESTRUCTIVE);
+        HardEnergyConfig.OVERLOAD_TARGET.set(target);
+        HardEnergyConfig.OVERLOAD_EFFECT.set(effect);
+        HardEnergyConfig.OVERLOAD_EXPLOSION_DAMAGES_TERRAIN.set(explosionDamagesTerrain);
+    }
+
+    private static void resetOverloadConfig() {
+        HardEnergyConfig.OVERLOAD_POLICY.set(HardEnergyConfig.OverloadPolicy.REJECT);
+        HardEnergyConfig.OVERLOAD_TARGET.set(HardEnergyConfig.OverloadTarget.CABLE);
+        HardEnergyConfig.OVERLOAD_EFFECT.set(HardEnergyConfig.OverloadEffect.BREAK);
+        HardEnergyConfig.OVERLOAD_EXPLOSION_DAMAGES_TERRAIN.set(true);
     }
 
     private static TestFunction test(String name, Consumer<GameTestHelper> body) {

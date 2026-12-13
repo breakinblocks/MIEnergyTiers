@@ -9,6 +9,18 @@ public final class HardEnergyConfig {
         DESTRUCTIVE
     }
 
+    public enum OverloadTarget {
+        CABLE,
+        MACHINE,
+        CABLE_AND_MACHINE
+    }
+
+    public enum OverloadEffect {
+        BREAK,
+        BURN,
+        EXPLODE
+    }
+
     public enum DiagnosticLevel {
         OFF,
         DEBUG,
@@ -18,6 +30,9 @@ public final class HardEnergyConfig {
 
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.EnumValue<OverloadPolicy> OVERLOAD_POLICY;
+    public static final ModConfigSpec.EnumValue<OverloadTarget> OVERLOAD_TARGET;
+    public static final ModConfigSpec.EnumValue<OverloadEffect> OVERLOAD_EFFECT;
+    public static final ModConfigSpec.BooleanValue OVERLOAD_EXPLOSION_DAMAGES_TERRAIN;
     public static final ModConfigSpec.EnumValue<UnderpowerPolicy> UNDERPOWER_POLICY;
     public static final ModConfigSpec.EnumValue<DiagnosticLevel> DIAGNOSTIC_LEVEL;
     public static final ModConfigSpec.BooleanValue REJECT_UNTYPED_EXTERNAL_INPUT;
@@ -36,6 +51,21 @@ public final class HardEnergyConfig {
                         "REJECT: cancel the transfer without changing blocks.",
                         "DESTRUCTIVE: permit the mismatched physical connection, cancel EU transfer, then emit smoke/sound and damage the energized overloaded cable or endpoint after network iteration.")
                 .defineEnum("overloadPolicy", OverloadPolicy.REJECT);
+        OVERLOAD_TARGET = builder.comment(
+                        "What DESTRUCTIVE overload destroys.",
+                        "CABLE: the cable connected to the lower-voltage machine. A machine fed straight from a generator or transformer, with no cable between them, is destroyed instead.",
+                        "MACHINE: the machine or hatch that received the higher voltage, as in GregTech and IC2.",
+                        "CABLE_AND_MACHINE: both.")
+                .defineEnum("overloadTarget", OverloadTarget.CABLE);
+        OVERLOAD_EFFECT = builder.comment(
+                        "How DESTRUCTIVE overload destroys its target.",
+                        "BREAK: smoke and a pop, and the block drops as an item.",
+                        "BURN: the block burns away without dropping and leaves fire where fire can stand.",
+                        "EXPLODE: the block is removed without dropping and explodes, stronger for higher offered voltage (LV 2, MV 3, HV 4, EV 5, Superconductor 6).")
+                .defineEnum("overloadEffect", OverloadEffect.BREAK);
+        OVERLOAD_EXPLOSION_DAMAGES_TERRAIN = builder.comment(
+                        "Whether EXPLODE overload breaks surrounding blocks. When false the explosion still hurts entities.")
+                .define("overloadExplosionDamagesTerrain", true);
         DIAGNOSTIC_LEVEL = builder.comment("Logging level for rejected overvoltage transfers.")
                 .defineEnum("diagnosticLevel", DiagnosticLevel.DEBUG);
         REJECT_UNTYPED_EXTERNAL_INPUT = builder.comment(

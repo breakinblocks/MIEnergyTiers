@@ -41,7 +41,7 @@ abstract class EnergyHelperMixin {
                 && !destinationStorage.canConnect(output)
                 && destinationBlockEntity instanceof CableTierHolder holder
                 && output.compareTo(holder.getCableTier()) > 0) {
-            OverloadManager.reject(serverLevel, destinationPos, output, holder.getCableTier());
+            OverloadManager.reject(serverLevel, null, destinationPos, output, holder.getCableTier());
         }
         var sourceEndpoint = new TransferEndpoint(level.dimension(), machine.getBlockPos(), "MI machine output");
         var destinationEndpoint = new TransferEndpoint(level.dimension(), destinationPos, "adjacent energy endpoint");
